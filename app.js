@@ -1,7 +1,6 @@
 // ─── CONFIG ───────────────────────────────────────────────────────────────────
 const ROBE_SRC        = 'Robe.png';
 const WHATSAPP_NUMBER = '595986939971';
-const MAX_IMAGES      = 5;
 
 // Canvas sizing: fits in viewport without scrolling
 const isDesktop = window.innerWidth >= 700;
@@ -58,8 +57,17 @@ document.getElementById('undoBtn').addEventListener('click', function () {
 });
 
 // ─── IMAGE UPLOAD ─────────────────────────────────────────────────────────────
-let imageCount = 0;
 const imageUploadEl = document.getElementById('imageUpload');
+const MAX_FILE_MB   = 10;
+
+function showToast(msg) {
+  const t = document.createElement('div');
+  t.textContent = msg;
+  t.style.cssText = 'position:fixed;bottom:140px;left:50%;transform:translateX(-50%);background:#1a1728;color:#fff;padding:10px 20px;border-radius:9999px;font-size:0.85rem;font-family:Inter,sans-serif;z-index:200;pointer-events:none;opacity:1;transition:opacity 0.4s';
+  document.body.appendChild(t);
+  setTimeout(function () { t.style.opacity = '0'; }, 2000);
+  setTimeout(function () { document.body.removeChild(t); }, 2400);
+}
 
 document.getElementById('uploadBtn').addEventListener('click', function () {
   imageUploadEl.click();
@@ -69,8 +77,8 @@ imageUploadEl.addEventListener('change', function () {
   const file = this.files[0];
   if (!file) return;
 
-  if (imageCount >= MAX_IMAGES) {
-    alert('Ya subiste el máximo de 5 imágenes.');
+  if (file.size > MAX_FILE_MB * 1024 * 1024) {
+    showToast('La imagen no puede superar ' + MAX_FILE_MB + ' MB.');
     this.value = '';
     return;
   }
@@ -85,7 +93,6 @@ imageUploadEl.addEventListener('change', function () {
         top:  (CANVAS_H - img.getScaledHeight()) / 2,
       });
       addToCanvas(img);
-      imageCount++;
     });
   };
   reader.readAsDataURL(file);
@@ -138,7 +145,6 @@ textModal.addEventListener('click', function (e) {
 function deleteSelected() {
   const obj = canvas.getActiveObject();
   if (!obj || !obj.selectable) return;
-  // also remove from history if present
   const idx = history.indexOf(obj);
   if (idx !== -1) history.splice(idx, 1);
   canvas.remove(obj);
@@ -167,7 +173,7 @@ canvas.on('object:moving', function (e) {
 function downloadDesign() {
   canvas.discardActiveObject();
   canvas.renderAll();
-  const dataURL = canvas.toDataURL({ format: 'png', multiplier: 1 });
+  const dataURL = canvas.toDataURL({ format: 'png', multiplier: 2 });
   const a = document.createElement('a');
   a.href = dataURL;
   a.download = 'diseno-bata.png';
