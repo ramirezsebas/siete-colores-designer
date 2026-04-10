@@ -1,5 +1,5 @@
 // ─── CONFIG ───────────────────────────────────────────────────────────────────
-const ROBE_SRC        = 'Robe.png';
+const ROBE_SRC        = '/Robe.png';
 const WHATSAPP_NUMBER = '595986939971';
 
 // Canvas sizing: fits in viewport without scrolling

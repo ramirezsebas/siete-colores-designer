@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Siete Colores — Acceso</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #f7f5fc;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 1.5rem;
+      padding: 40px 32px 32px;
+      width: 100%;
+      max-width: 360px;
+      box-shadow: 0 24px 48px rgba(107, 88, 168, 0.12);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .logo {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: #6b58a8;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: #4a4268;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    form {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    input[type="text"] {
+      width: 100%;
+      padding: 14px 16px;
+      font-family: 'Inter', sans-serif;
+      font-size: 1.1rem;
+      font-weight: 600;
+      letter-spacing: 0.2em;
+      text-align: center;
+      background: #ede9f8;
+      border: none;
+      border-radius: 0.75rem;
+      color: #1a1728;
+      outline: none;
+      transition: box-shadow 0.15s;
+    }
+
+    input[type="text"]:focus {
+      box-shadow: 0 0 0 2px rgba(107, 88, 168, 0.4);
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #6b58a8 0%, #8a78c5 100%);
+      color: #fff;
+      border: none;
+      border-radius: 0.75rem;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+    }
+
+    button:active { opacity: 0.85; }
+
+    .error {
+      font-size: 0.82rem;
+      color: #c44b3a;
+      text-align: center;
+      font-weight: 500;
+    }
+
+    .footer {
+      font-size: 0.75rem;
+      color: #9b92bc;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">Siete Colores</div>
+    <p class="subtitle">Ingresá el código que te envió Arasceli para acceder al diseñador.</p>
+    <form method="POST" action="/login">
+      <input type="text" name="pin" placeholder="Código de acceso" autocomplete="off" autocorrect="off" autocapitalize="off" autofocus />
+      <button type="submit">Entrar</button>
+    </form>
+    <p class="footer">¿No tenés código? <a href="https://wa.me/595986939971" target="_blank" style="color:#6b58a8;font-weight:600;text-decoration:none;">Escribinos por WhatsApp</a>.</p>
+  </div>
+
+  <script>
+    // Show error if redirected back with ?error=1
+    if (new URLSearchParams(location.search).get('error')) {
+      const err = document.createElement('p');
+      err.className = 'error';
+      err.textContent = 'Código incorrecto. Intentá de nuevo.';
+      document.querySelector('form').after(err);
+    }
+  </script>
+</body>
+</html>
