@@ -13,6 +13,10 @@ if (!PIN || !COOKIE_SECRET) {
   console.error('ERROR: SITE_PIN y COOKIE_SECRET son requeridos como variables de entorno.');
   process.exit(1);
 }
+if (COOKIE_SECRET.length < 32) {
+  console.error('ERROR: COOKIE_SECRET debe tener al menos 32 caracteres. Generá uno con: openssl rand -hex 32');
+  process.exit(1);
+}
 
 app.use(cookieParser(COOKIE_SECRET)); // firma todas las cookies con el secreto
 app.use(express.urlencoded({ extended: false }));
@@ -54,12 +58,14 @@ app.get('/designer', requireAuth, (_req, res) => {
   res.sendFile(path.join(__dirname, 'index.html'));
 });
 
-// Static assets — protected individually
-['/style.css', '/app.js', '/Robe.png'].forEach(function (file) {
-  app.get(file, requireAuth, function (_req, res) {
-    res.sendFile(path.join(__dirname, file));
-  });
+// Static assets — auto-protected by extension (no need to list files manually)
+const STATIC_EXTS = new Set(['.css', '.js', '.png', '.jpg', '.jpeg', '.ico', '.svg', '.webp']);
+
+app.use(function (req, res, next) {
+  if (STATIC_EXTS.has(path.extname(req.path))) return requireAuth(req, res, next);
+  next();
 });
+app.use(express.static(__dirname));
 
 // Logout
 app.get('/logout', (_req, res) => {

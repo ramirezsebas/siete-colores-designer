@@ -66,7 +66,8 @@ let isUploading     = false;
 function showToast(msg) {
   const t = document.createElement('div');
   t.textContent = msg;
-  t.style.cssText = 'position:fixed;bottom:140px;left:50%;transform:translateX(-50%);background:#1a1728;color:#fff;padding:10px 20px;border-radius:9999px;font-size:0.85rem;font-family:Inter,sans-serif;z-index:200;pointer-events:none;opacity:1;transition:opacity 0.4s';
+  const toastBottom = window.innerWidth >= 700 ? '32px' : '140px';
+  t.style.cssText = 'position:fixed;bottom:' + toastBottom + ';left:50%;transform:translateX(-50%);background:#1a1728;color:#fff;padding:10px 20px;border-radius:9999px;font-size:0.85rem;font-family:Inter,sans-serif;z-index:200;pointer-events:none;opacity:1;transition:opacity 0.4s';
   document.body.appendChild(t);
   setTimeout(function () { t.style.opacity = '0'; }, 2000);
   setTimeout(function () { document.body.removeChild(t); }, 2400);
