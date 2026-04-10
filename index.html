@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Siete Colores Designer</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <!-- Header -->
+  <header class="top-bar">
+    <span class="top-bar__title">Siete Colores</span>
+  </header>
+
+  <!-- Marquee Banner -->
+  <div class="marquee-bar">
+    <div class="marquee-track">
+      <span>⚠️ Subí imágenes claras</span>
+      <span>⚠️ Usá buena calidad</span>
+      <span>⚠️ Ubicá bien los elementos</span>
+      <span>⚠️ Subí imágenes claras</span>
+      <span>⚠️ Usá buena calidad</span>
+      <span>⚠️ Ubicá bien los elementos</span>
+    </div>
+  </div>
+
+  <!-- Main Canvas Area -->
+  <main class="main">
+    <div class="canvas-card">
+      <canvas id="canvas"></canvas>
+    </div>
+
+    <div class="info-chip">
+      <span class="material-symbols-outlined info-chip__icon">info</span>
+      <span class="info-chip__text">Vista previa: El diseño final será impreso en alta definición.</span>
+    </div>
+
+    <!-- Desktop sidebar controls (hidden on mobile) -->
+    <div class="desktop-controls">
+      <span class="desktop-label">Agregar</span>
+      <button class="desktop-btn desktop-btn--upload" id="uploadBtnD">
+        <span class="material-symbols-outlined">add_photo_alternate</span> Subir imagen
+      </button>
+      <button class="desktop-btn desktop-btn--crop" id="cropBtnD">
+        <span class="material-symbols-outlined">crop</span> Recortar imagen
+      </button>
+      <button class="desktop-btn desktop-btn--text" id="textBtnD">
+        <span class="material-symbols-outlined">title</span> Agregar texto
+      </button>
+
+      <div class="desktop-divider"></div>
+      <span class="desktop-label">Editar</span>
+      <button class="desktop-btn desktop-btn--undo" id="undoBtnD">
+        <span class="material-symbols-outlined">undo</span> Deshacer
+      </button>
+      <button class="desktop-btn desktop-btn--delete" id="deleteBtnD">
+        <span class="material-symbols-outlined">delete</span> Eliminar seleccionado
+      </button>
+
+      <div class="desktop-divider"></div>
+      <span class="desktop-label">Exportar</span>
+      <button class="desktop-btn desktop-btn--download" id="downloadBtnD">
+        <span class="material-symbols-outlined">download</span> Descargar diseño
+      </button>
+      <button class="desktop-btn desktop-btn--whatsapp" id="whatsappBtnD">
+        <span class="material-symbols-outlined">chat</span> Enviar por WhatsApp
+      </button>
+    </div>
+  </main>
+
+  <!-- Spacer for fixed nav -->
+  <div class="nav-spacer"></div>
+
+  <!-- Floating Action Buttons -->
+  <div class="fabs">
+    <button class="fab fab--undo" id="undoBtn" title="Deshacer">
+      <span class="material-symbols-outlined">undo</span>
+    </button>
+    <button class="fab fab--crop" id="cropBtn" title="Recortar imagen">
+      <span class="material-symbols-outlined">crop</span>
+    </button>
+    <button class="fab fab--delete" id="deleteBtn" title="Eliminar seleccionado">
+      <span class="material-symbols-outlined">delete</span>
+    </button>
+  </div>
+
+  <!-- Bottom Navigation -->
+  <nav class="bottom-nav">
+    <button class="nav-item" id="uploadBtn">
+      <div class="nav-item__icon-wrap">
+        <span class="material-symbols-outlined">add_photo_alternate</span>
+      </div>
+      <span class="nav-item__label">Imagen</span>
+    </button>
+
+    <button class="nav-item" id="textBtn">
+      <div class="nav-item__icon-wrap">
+        <span class="material-symbols-outlined">title</span>
+      </div>
+      <span class="nav-item__label">Texto</span>
+    </button>
+
+    <button class="nav-item" id="whatsappBtn">
+      <div class="nav-item__icon-wrap nav-item__icon-wrap--wa">
+        <span class="material-symbols-outlined nav-item__icon--wa">chat</span>
+      </div>
+      <span class="nav-item__label">WhatsApp</span>
+    </button>
+
+    <button class="nav-item nav-item--primary" id="downloadBtn">
+      <span class="material-symbols-outlined nav-item__dl-icon">download</span>
+      <span class="nav-item__label--primary">Descargar</span>
+    </button>
+  </nav>
+
+  <!-- Hidden file input -->
+  <input type="file" id="imageUpload" accept="image/png,image/jpeg" style="display:none" />
+
+  <!-- Crop Modal -->
+  <div class="modal-overlay" id="cropModal">
+    <div class="modal modal--crop">
+      <p class="modal__title">Recortar imagen</p>
+      <div class="crop-area">
+        <canvas id="cropCanvas"></canvas>
+      </div>
+      <div class="modal__actions">
+        <button class="modal__btn modal__btn--cancel" id="cropCancel">Cancelar</button>
+        <button class="modal__btn modal__btn--confirm" id="cropConfirm">Recortar</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Text Modal -->
+  <div class="modal-overlay" id="textModal">
+    <div class="modal">
+      <p class="modal__title">Agregar texto</p>
+      <input class="modal__input" id="textInput" type="text" placeholder="Escribí tu texto..." />
+      <div class="modal__actions">
+        <button class="modal__btn modal__btn--cancel" id="textCancel">Cancelar</button>
+        <button class="modal__btn modal__btn--confirm" id="textConfirm">Agregar</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/fabric.js/5.3.1/fabric.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

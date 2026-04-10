@@ -1,0 +1,394 @@
+// ─── CONFIG ───────────────────────────────────────────────────────────────────
+const ROBE_SRC        = 'Robe.png';
+const WHATSAPP_NUMBER = '595986939971';
+const MAX_IMAGES      = 5;
+
+// Canvas sizing: fits in viewport without scrolling
+const isDesktop = window.innerWidth >= 700;
+let CANVAS_W;
+if (isDesktop) {
+  // Width-first: fill available column, sidebar sticky so scroll is fine
+  const byWidth = window.innerWidth - 340;  // main-pad(64)+sidebar(220)+gap(32)+card-pad(24)
+  CANVAS_W = Math.min(byWidth, 760);
+} else {
+  // Fit vertically: top fixed (86px) + bottom nav (~90px) + padding+chip (~80px) = 256px overhead
+  const byHeight = Math.round((window.innerHeight - 256) * 0.75);
+  const byWidth  = window.innerWidth - 56;
+  CANVAS_W = Math.min(byHeight, byWidth);
+}
+const CANVAS_H = Math.round(CANVAS_W * (4 / 3));
+
+// ─── INIT CANVAS ──────────────────────────────────────────────────────────────
+const canvas = new fabric.Canvas('canvas', {
+  width: CANVAS_W,
+  height: CANVAS_H,
+  backgroundColor: null,
+});
+
+// ─── BACKGROUND IMAGE ─────────────────────────────────────────────────────────
+fabric.Image.fromURL(ROBE_SRC, function (img) {
+  const scale = Math.min(CANVAS_W / img.width, CANVAS_H / img.height);
+  img.set({
+    scaleX: scale,
+    scaleY: scale,
+    left: (CANVAS_W - img.width * scale) / 2,
+    top:  (CANVAS_H - img.height * scale) / 2,
+    selectable: false,
+    evented: false,
+  });
+  canvas.setBackgroundImage(img, canvas.renderAll.bind(canvas));
+});
+
+// ─── UNDO HISTORY ─────────────────────────────────────────────────────────────
+const history = [];
+
+function addToCanvas(obj) {
+  canvas.add(obj);
+  canvas.setActiveObject(obj);
+  canvas.renderAll();
+  history.push(obj);
+}
+
+document.getElementById('undoBtn').addEventListener('click', function () {
+  if (!history.length) return;
+  const obj = history.pop();
+  canvas.remove(obj);
+  canvas.discardActiveObject();
+  canvas.renderAll();
+});
+
+// ─── IMAGE UPLOAD ─────────────────────────────────────────────────────────────
+let imageCount = 0;
+const imageUploadEl = document.getElementById('imageUpload');
+
+document.getElementById('uploadBtn').addEventListener('click', function () {
+  imageUploadEl.click();
+});
+
+imageUploadEl.addEventListener('change', function () {
+  const file = this.files[0];
+  if (!file) return;
+
+  if (imageCount >= MAX_IMAGES) {
+    alert('Ya subiste el máximo de 5 imágenes.');
+    this.value = '';
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = function (e) {
+    fabric.Image.fromURL(e.target.result, function (img) {
+      const maxW = CANVAS_W * 0.4;
+      if (img.width > maxW) img.scaleToWidth(maxW);
+      img.set({
+        left: (CANVAS_W - img.getScaledWidth()) / 2,
+        top:  (CANVAS_H - img.getScaledHeight()) / 2,
+      });
+      addToCanvas(img);
+      imageCount++;
+    });
+  };
+  reader.readAsDataURL(file);
+  this.value = '';
+});
+
+// ─── TEXT MODAL ───────────────────────────────────────────────────────────────
+const textModal  = document.getElementById('textModal');
+const textInput  = document.getElementById('textInput');
+
+document.getElementById('textBtn').addEventListener('click', function () {
+  textModal.classList.add('is-open');
+  setTimeout(function () { textInput.focus(); }, 100);
+});
+
+function closeModal() {
+  textModal.classList.remove('is-open');
+  textInput.value = '';
+}
+
+function confirmText() {
+  const text = textInput.value.trim();
+  if (!text) return;
+  const itext = new fabric.IText(text, {
+    fontSize: Math.round(CANVAS_W * 0.06),
+    fill: '#191c1e',
+    fontFamily: 'Inter, sans-serif',
+    originX: 'center',
+    originY: 'center',
+    left: CANVAS_W / 2,
+    top:  CANVAS_H / 2,
+  });
+  addToCanvas(itext);
+  closeModal();
+}
+
+document.getElementById('textConfirm').addEventListener('click', confirmText);
+document.getElementById('textCancel').addEventListener('click', closeModal);
+textInput.addEventListener('keydown', function (e) {
+  if (e.key === 'Enter') confirmText();
+  if (e.key === 'Escape') closeModal();
+});
+
+// Close modal if clicking outside
+textModal.addEventListener('click', function (e) {
+  if (e.target === textModal) closeModal();
+});
+
+// ─── DELETE SELECTED ──────────────────────────────────────────────────────────
+function deleteSelected() {
+  const obj = canvas.getActiveObject();
+  if (!obj || !obj.selectable) return;
+  // also remove from history if present
+  const idx = history.indexOf(obj);
+  if (idx !== -1) history.splice(idx, 1);
+  canvas.remove(obj);
+  canvas.discardActiveObject();
+  canvas.renderAll();
+}
+
+document.getElementById('deleteBtn').addEventListener('click', deleteSelected);
+
+document.addEventListener('keydown', function (e) {
+  const tag = document.activeElement.tagName;
+  if (tag === 'INPUT' || tag === 'TEXTAREA') return;
+  if (e.key === 'Delete' || e.key === 'Backspace') deleteSelected();
+});
+
+// ─── KEEP OBJECTS IN BOUNDS ───────────────────────────────────────────────────
+canvas.on('object:moving', function (e) {
+  const obj = e.target;
+  const w = obj.getScaledWidth();
+  const h = obj.getScaledHeight();
+  obj.left = Math.max(0, Math.min(obj.left, CANVAS_W - w));
+  obj.top  = Math.max(0, Math.min(obj.top,  CANVAS_H - h));
+});
+
+// ─── DOWNLOAD ─────────────────────────────────────────────────────────────────
+function downloadDesign() {
+  canvas.discardActiveObject();
+  canvas.renderAll();
+  const dataURL = canvas.toDataURL({ format: 'png', multiplier: 1 });
+  const a = document.createElement('a');
+  a.href = dataURL;
+  a.download = 'diseno-bata.png';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+}
+
+document.getElementById('downloadBtn').addEventListener('click', downloadDesign);
+
+// ─── WHATSAPP ─────────────────────────────────────────────────────────────────
+document.getElementById('whatsappBtn').addEventListener('click', function () {
+  downloadDesign();
+  const msg = encodeURIComponent('Hola, ya hice mi diseño de bata 🎉');
+  window.open('https://wa.me/' + WHATSAPP_NUMBER + '?text=' + msg, '_blank');
+});
+
+// ─── CROP ─────────────────────────────────────────────────────────────────────
+let activeCropImg = null;
+let cropRect      = {};
+let cropScale     = 1;
+let dragState     = null;
+
+const cropModal  = document.getElementById('cropModal');
+const cropCanvas = document.getElementById('cropCanvas');
+const cropBtn    = document.getElementById('cropBtn');
+const cropBtnD   = document.getElementById('cropBtnD');
+
+function updateCropBtn() {
+  const obj = canvas.getActiveObject();
+  const isImg = !!(obj && obj.type === 'image');
+  cropBtn.classList.toggle('is-visible', isImg);
+  cropBtnD.classList.toggle('is-visible', isImg);
+}
+canvas.on('selection:created', updateCropBtn);
+canvas.on('selection:updated', updateCropBtn);
+canvas.on('selection:cleared', updateCropBtn);
+
+function openCropModal() {
+  const obj = canvas.getActiveObject();
+  if (!obj || obj.type !== 'image') return;
+  activeCropImg = obj;
+
+  const imgEl = obj._element;
+  const maxW = Math.min(window.innerWidth - 80, 400);
+  cropScale = Math.min(maxW / imgEl.naturalWidth, 340 / imgEl.naturalHeight);
+  cropCanvas.width  = Math.round(imgEl.naturalWidth  * cropScale);
+  cropCanvas.height = Math.round(imgEl.naturalHeight * cropScale);
+
+  cropRect = {
+    x: Math.round(cropCanvas.width  * 0.15),
+    y: Math.round(cropCanvas.height * 0.15),
+    w: Math.round(cropCanvas.width  * 0.70),
+    h: Math.round(cropCanvas.height * 0.70),
+  };
+
+  drawCrop();
+  cropModal.classList.add('is-open');
+}
+
+function drawCrop() {
+  const ctx = cropCanvas.getContext('2d');
+  const imgEl = activeCropImg._element;
+  const { x, y, w, h } = cropRect;
+
+  ctx.clearRect(0, 0, cropCanvas.width, cropCanvas.height);
+  ctx.drawImage(imgEl, 0, 0, cropCanvas.width, cropCanvas.height);
+
+  // Dark overlay
+  ctx.fillStyle = 'rgba(0,0,0,0.55)';
+  ctx.fillRect(0, 0, cropCanvas.width, cropCanvas.height);
+
+  // Clear crop area to show original image
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+  ctx.drawImage(imgEl, 0, 0, cropCanvas.width, cropCanvas.height);
+  ctx.restore();
+
+  // Border
+  ctx.strokeStyle = '#fff';
+  ctx.lineWidth = 2;
+  ctx.strokeRect(x, y, w, h);
+
+  // Corner handles
+  const hs = 9;
+  [[0, 0], [1, 0], [0, 1], [1, 1]].forEach(function ([hx, hy]) {
+    ctx.fillStyle = '#fff';
+    ctx.fillRect(x + hx * w - hs / 2, y + hy * h - hs / 2, hs, hs);
+  });
+}
+
+function getCropPos(e) {
+  const rect = cropCanvas.getBoundingClientRect();
+  const scaleX = cropCanvas.width  / rect.width;
+  const scaleY = cropCanvas.height / rect.height;
+  const src = e.touches ? e.touches[0] : e;
+  return {
+    x: (src.clientX - rect.left) * scaleX,
+    y: (src.clientY - rect.top)  * scaleY,
+  };
+}
+
+function getCornerHit(px, py) {
+  const { x, y, w, h } = cropRect;
+  const HIT = 20;
+  const corners = [
+    { cx: x,     cy: y,     dx: -1, dy: -1 },
+    { cx: x + w, cy: y,     dx:  1, dy: -1 },
+    { cx: x,     cy: y + h, dx: -1, dy:  1 },
+    { cx: x + w, cy: y + h, dx:  1, dy:  1 },
+  ];
+  return corners.find(c => Math.abs(px - c.cx) < HIT && Math.abs(py - c.cy) < HIT) || null;
+}
+
+cropCanvas.addEventListener('mousedown',  startDrag);
+cropCanvas.addEventListener('touchstart', startDrag, { passive: false });
+
+function startDrag(e) {
+  e.preventDefault();
+  const { x: px, y: py } = getCropPos(e);
+  const corner = getCornerHit(px, py);
+  if (corner) {
+    dragState = { type: 'corner', corner, startX: px, startY: py, rect: { ...cropRect } };
+  } else if (px >= cropRect.x && px <= cropRect.x + cropRect.w &&
+             py >= cropRect.y && py <= cropRect.y + cropRect.h) {
+    dragState = { type: 'move', startX: px, startY: py, rect: { ...cropRect } };
+  }
+}
+
+document.addEventListener('mousemove',  onDrag);
+document.addEventListener('touchmove',  onDrag, { passive: false });
+
+function onDrag(e) {
+  if (!dragState) return;
+  e.preventDefault();
+  const { x: px, y: py } = getCropPos(e);
+  const dx = px - dragState.startX;
+  const dy = py - dragState.startY;
+  const r  = dragState.rect;
+  const cw = cropCanvas.width;
+  const ch = cropCanvas.height;
+  const MIN = 20;
+
+  if (dragState.type === 'move') {
+    cropRect.x = Math.max(0, Math.min(r.x + dx, cw - r.w));
+    cropRect.y = Math.max(0, Math.min(r.y + dy, ch - r.h));
+  } else {
+    const c = dragState.corner;
+    let nx = r.x, ny = r.y, nw = r.w, nh = r.h;
+    if (c.dx > 0) { nw = Math.max(MIN, r.w + dx); } else { nx = Math.min(r.x + r.w - MIN, r.x + dx); nw = r.w - (nx - r.x); }
+    if (c.dy > 0) { nh = Math.max(MIN, r.h + dy); } else { ny = Math.min(r.y + r.h - MIN, r.y + dy); nh = r.h - (ny - r.y); }
+    cropRect = {
+      x: Math.max(0, nx),
+      y: Math.max(0, ny),
+      w: Math.min(nw, cw - Math.max(0, nx)),
+      h: Math.min(nh, ch - Math.max(0, ny)),
+    };
+  }
+  drawCrop();
+}
+
+document.addEventListener('mouseup',  () => { dragState = null; });
+document.addEventListener('touchend', () => { dragState = null; });
+
+function closeCropModal() {
+  cropModal.classList.remove('is-open');
+  activeCropImg = null;
+  dragState = null;
+}
+
+function confirmCrop() {
+  if (!activeCropImg) return;
+  const imgEl = activeCropImg._element;
+  const sx = cropRect.x / cropScale;
+  const sy = cropRect.y / cropScale;
+  const sw = cropRect.w / cropScale;
+  const sh = cropRect.h / cropScale;
+
+  const tmp = document.createElement('canvas');
+  tmp.width  = Math.round(sw);
+  tmp.height = Math.round(sh);
+  tmp.getContext('2d').drawImage(imgEl, sx, sy, sw, sh, 0, 0, tmp.width, tmp.height);
+
+  const croppedURL = tmp.toDataURL('image/png');
+  const oldLeft  = activeCropImg.left;
+  const oldTop   = activeCropImg.top;
+  const oldScale = activeCropImg.scaleX;
+
+  const idx = history.indexOf(activeCropImg);
+  if (idx !== -1) history.splice(idx, 1);
+  canvas.remove(activeCropImg);
+
+  fabric.Image.fromURL(croppedURL, function (newImg) {
+    newImg.scale(oldScale);
+    newImg.set({ left: oldLeft, top: oldTop });
+    addToCanvas(newImg);
+  });
+
+  closeCropModal();
+}
+
+cropBtn.addEventListener('click', openCropModal);
+document.getElementById('cropConfirm').addEventListener('click', confirmCrop);
+document.getElementById('cropCancel').addEventListener('click', closeCropModal);
+cropModal.addEventListener('click', function (e) { if (e.target === cropModal) closeCropModal(); });
+
+// ─── DESKTOP BUTTON WIRING ────────────────────────────────────────────────────
+function wireDesktop(id, fn) {
+  const el = document.getElementById(id);
+  if (el) el.addEventListener('click', fn);
+}
+wireDesktop('uploadBtnD',   () => imageUploadEl.click());
+wireDesktop('cropBtnD',     openCropModal);
+wireDesktop('textBtnD',     () => { textModal.classList.add('is-open'); setTimeout(() => textInput.focus(), 100); });
+wireDesktop('undoBtnD',     () => document.getElementById('undoBtn').click());
+wireDesktop('deleteBtnD',   deleteSelected);
+wireDesktop('downloadBtnD', downloadDesign);
+wireDesktop('whatsappBtnD', () => {
+  downloadDesign();
+  const msg = encodeURIComponent('Hola, ya hice mi diseño de bata 🎉');
+  window.open('https://wa.me/' + WHATSAPP_NUMBER + '?text=' + msg, '_blank');
+});
