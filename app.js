@@ -48,17 +48,20 @@ function addToCanvas(obj) {
   history.push(obj);
 }
 
-document.getElementById('undoBtn').addEventListener('click', function () {
+function doUndo() {
   if (!history.length) return;
   const obj = history.pop();
   canvas.remove(obj);
   canvas.discardActiveObject();
   canvas.renderAll();
-});
+}
+
+document.getElementById('undoBtn').addEventListener('click', doUndo);
 
 // ─── IMAGE UPLOAD ─────────────────────────────────────────────────────────────
 const imageUploadEl = document.getElementById('imageUpload');
 const MAX_FILE_MB   = 10;
+let isUploading     = false;
 
 function showToast(msg) {
   const t = document.createElement('div');
@@ -75,7 +78,7 @@ document.getElementById('uploadBtn').addEventListener('click', function () {
 
 imageUploadEl.addEventListener('change', function () {
   const file = this.files[0];
-  if (!file) return;
+  if (!file || isUploading) return;
 
   if (file.size > MAX_FILE_MB * 1024 * 1024) {
     showToast('La imagen no puede superar ' + MAX_FILE_MB + ' MB.');
@@ -83,9 +86,19 @@ imageUploadEl.addEventListener('change', function () {
     return;
   }
 
+  isUploading = true;
   const reader = new FileReader();
+  reader.onerror = function () {
+    showToast('No se pudo leer la imagen.');
+    isUploading = false;
+  };
   reader.onload = function (e) {
     fabric.Image.fromURL(e.target.result, function (img) {
+      if (!img || !img.width) {
+        showToast('Imagen inválida.');
+        isUploading = false;
+        return;
+      }
       const maxW = CANVAS_W * 0.4;
       if (img.width > maxW) img.scaleToWidth(maxW);
       img.set({
@@ -93,6 +106,7 @@ imageUploadEl.addEventListener('change', function () {
         top:  (CANVAS_H - img.getScaledHeight()) / 2,
       });
       addToCanvas(img);
+      isUploading = false;
     });
   };
   reader.readAsDataURL(file);
@@ -103,10 +117,12 @@ imageUploadEl.addEventListener('change', function () {
 const textModal  = document.getElementById('textModal');
 const textInput  = document.getElementById('textInput');
 
-document.getElementById('textBtn').addEventListener('click', function () {
+function openTextModal() {
   textModal.classList.add('is-open');
   setTimeout(function () { textInput.focus(); }, 100);
-});
+}
+
+document.getElementById('textBtn').addEventListener('click', openTextModal);
 
 function closeModal() {
   textModal.classList.remove('is-open');
@@ -173,23 +189,35 @@ canvas.on('object:moving', function (e) {
 function downloadDesign() {
   canvas.discardActiveObject();
   canvas.renderAll();
-  const dataURL = canvas.toDataURL({ format: 'png', multiplier: 2 });
-  const a = document.createElement('a');
-  a.href = dataURL;
-  a.download = 'diseno-bata.png';
-  document.body.appendChild(a);
-  a.click();
-  document.body.removeChild(a);
+
+  const dlBtns = [document.getElementById('downloadBtn'), document.getElementById('downloadBtnD')];
+  dlBtns.forEach(function (b) { if (b) { b.disabled = true; b.style.opacity = '0.6'; } });
+
+  try {
+    const dataURL = canvas.toDataURL({ format: 'png', multiplier: 2 });
+    const a = document.createElement('a');
+    a.href = dataURL;
+    a.download = 'diseno-bata.png';
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+  } catch (err) {
+    showToast('No se pudo exportar. Verificá las imágenes usadas.');
+  } finally {
+    dlBtns.forEach(function (b) { if (b) { b.disabled = false; b.style.opacity = ''; } });
+  }
 }
 
 document.getElementById('downloadBtn').addEventListener('click', downloadDesign);
 
 // ─── WHATSAPP ─────────────────────────────────────────────────────────────────
-document.getElementById('whatsappBtn').addEventListener('click', function () {
+function sendWhatsApp() {
   downloadDesign();
   const msg = encodeURIComponent('Hola, ya hice mi diseño de bata 🎉');
   window.open('https://wa.me/' + WHATSAPP_NUMBER + '?text=' + msg, '_blank');
-});
+}
+
+document.getElementById('whatsappBtn').addEventListener('click', sendWhatsApp);
 
 // ─── CROP ─────────────────────────────────────────────────────────────────────
 let activeCropImg = null;
@@ -218,6 +246,10 @@ function openCropModal() {
   activeCropImg = obj;
 
   const imgEl = obj._element;
+  if (!imgEl.naturalWidth || !imgEl.naturalHeight) {
+    showToast('No se puede recortar esta imagen.');
+    return;
+  }
   const maxW = Math.min(window.innerWidth - 80, 400);
   cropScale = Math.min(maxW / imgEl.naturalWidth, 340 / imgEl.naturalHeight);
   cropCanvas.width  = Math.round(imgEl.naturalWidth  * cropScale);
@@ -327,11 +359,13 @@ function onDrag(e) {
     let nx = r.x, ny = r.y, nw = r.w, nh = r.h;
     if (c.dx > 0) { nw = Math.max(MIN, r.w + dx); } else { nx = Math.min(r.x + r.w - MIN, r.x + dx); nw = r.w - (nx - r.x); }
     if (c.dy > 0) { nh = Math.max(MIN, r.h + dy); } else { ny = Math.min(r.y + r.h - MIN, r.y + dy); nh = r.h - (ny - r.y); }
+    const clampedX = Math.max(0, nx);
+    const clampedY = Math.max(0, ny);
     cropRect = {
-      x: Math.max(0, nx),
-      y: Math.max(0, ny),
-      w: Math.min(nw, cw - Math.max(0, nx)),
-      h: Math.min(nh, ch - Math.max(0, ny)),
+      x: clampedX,
+      y: clampedY,
+      w: Math.min(nw - (clampedX - nx), cw - clampedX),
+      h: Math.min(nh - (clampedY - ny), ch - clampedY),
     };
   }
   drawCrop();
@@ -389,12 +423,8 @@ function wireDesktop(id, fn) {
 }
 wireDesktop('uploadBtnD',   () => imageUploadEl.click());
 wireDesktop('cropBtnD',     openCropModal);
-wireDesktop('textBtnD',     () => { textModal.classList.add('is-open'); setTimeout(() => textInput.focus(), 100); });
-wireDesktop('undoBtnD',     () => document.getElementById('undoBtn').click());
+wireDesktop('textBtnD',     openTextModal);
+wireDesktop('undoBtnD',     doUndo);
 wireDesktop('deleteBtnD',   deleteSelected);
 wireDesktop('downloadBtnD', downloadDesign);
-wireDesktop('whatsappBtnD', () => {
-  downloadDesign();
-  const msg = encodeURIComponent('Hola, ya hice mi diseño de bata 🎉');
-  window.open('https://wa.me/' + WHATSAPP_NUMBER + '?text=' + msg, '_blank');
-});
+wireDesktop('whatsappBtnD', sendWhatsApp);

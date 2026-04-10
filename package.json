@@ -1,6 +1,9 @@
 {
   "name": "siete-colores-designer",
   "version": "1.0.0",
+  "engines": {
+    "node": ">=18"
+  },
   "scripts": {
     "start": "serve . -p $PORT"
   },
