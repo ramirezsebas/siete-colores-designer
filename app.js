@@ -49,7 +49,7 @@ function addToCanvas(obj) {
 }
 
 function doUndo() {
-  if (!history.length) return;
+  if (!history.length) { showToast('Nada para deshacer.'); return; }
   const obj = history.pop();
   canvas.remove(obj);
   canvas.discardActiveObject();
