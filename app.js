@@ -39,24 +39,37 @@ fabric.Image.fromURL(ROBE_SRC, function (img) {
 });
 
 // ─── UNDO HISTORY ─────────────────────────────────────────────────────────────
-const history = [];
+const history   = [];
+const redoStack = [];
 
 function addToCanvas(obj) {
   canvas.add(obj);
   canvas.setActiveObject(obj);
   canvas.renderAll();
   history.push(obj);
+  redoStack.length = 0;
 }
 
 function doUndo() {
   if (!history.length) { showToast('Nada para deshacer.'); return; }
   const obj = history.pop();
+  redoStack.push(obj);
   canvas.remove(obj);
   canvas.discardActiveObject();
   canvas.renderAll();
 }
 
+function doRedo() {
+  if (!redoStack.length) { showToast('Nada para restaurar.'); return; }
+  const obj = redoStack.pop();
+  canvas.add(obj);
+  canvas.setActiveObject(obj);
+  canvas.renderAll();
+  history.push(obj);
+}
+
 document.getElementById('undoBtn').addEventListener('click', doUndo);
+document.getElementById('redoBtn').addEventListener('click', doRedo);
 
 // ─── IMAGE UPLOAD ─────────────────────────────────────────────────────────────
 const imageUploadEl = document.getElementById('imageUpload');
@@ -426,6 +439,7 @@ wireDesktop('uploadBtnD',   () => imageUploadEl.click());
 wireDesktop('cropBtnD',     openCropModal);
 wireDesktop('textBtnD',     openTextModal);
 wireDesktop('undoBtnD',     doUndo);
+wireDesktop('redoBtnD',     doRedo);
 wireDesktop('deleteBtnD',   deleteSelected);
 wireDesktop('downloadBtnD', downloadDesign);
 wireDesktop('whatsappBtnD', sendWhatsApp);

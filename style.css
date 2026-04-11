@@ -163,6 +163,11 @@ h1, h2, h3 { font-family: 'Plus Jakarta Sans', sans-serif; }
   color: var(--on-primary);
 }
 
+.fab--redo {
+  background: var(--secondary);
+  color: var(--on-primary);
+}
+
 .fab--crop {
   background: var(--primary);
   color: var(--on-primary);
@@ -455,6 +460,7 @@ h1, h2, h3 { font-family: 'Plus Jakarta Sans', sans-serif; }
 .desktop-btn--text    { background: var(--surface-container-lowest); color: var(--on-surface); box-shadow: 0 2px 8px rgba(25,28,30,0.08); }
 .desktop-btn--delete  { background: var(--surface-container-lowest); color: var(--tertiary);   box-shadow: 0 2px 8px rgba(25,28,30,0.08); }
 .desktop-btn--undo    { background: var(--surface-container-lowest); color: var(--secondary);  box-shadow: 0 2px 8px rgba(25,28,30,0.08); }
+.desktop-btn--redo    { background: var(--surface-container-lowest); color: var(--secondary);  box-shadow: 0 2px 8px rgba(25,28,30,0.08); }
 .desktop-btn--crop     { background: var(--surface-container-lowest); color: var(--primary); box-shadow: 0 2px 8px rgba(25,28,30,0.08); opacity: 0.4; pointer-events: none; }
 .desktop-btn--crop.is-visible { opacity: 1; pointer-events: auto; }
 .desktop-btn--download { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-container) 100%); color: var(--on-primary); box-shadow: 0 8px 24px rgba(107,88,168,0.3); }
