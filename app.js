@@ -1,6 +1,8 @@
 // ─── CONFIG ───────────────────────────────────────────────────────────────────
 const ROBE_SRC        = '/Robe.png';
 const WHATSAPP_NUMBER = '595986939971';
+const MIN_ZOOM        = 1;
+const MAX_ZOOM        = 3;
 
 // Canvas sizing: fits in viewport without scrolling
 const isDesktop = window.innerWidth >= 700;
@@ -199,6 +201,81 @@ canvas.on('object:moving', function (e) {
   obj.top  = Math.max(0, Math.min(obj.top,  CANVAS_H - h));
 });
 
+// ─── ZOOM ─────────────────────────────────────────────────────────────────────
+function updateZoomIndicator() {
+  const z         = canvas.getZoom();
+  const indicator = document.getElementById('zoomIndicator');
+  const resetBtnD = document.getElementById('resetZoomBtnD');
+  if (z > 1.01) {
+    indicator.textContent = Math.round(z * 100) + '%';
+    indicator.classList.add('is-visible');
+    if (resetBtnD) resetBtnD.style.display = 'flex';
+  } else {
+    indicator.classList.remove('is-visible');
+    if (resetBtnD) resetBtnD.style.display = 'none';
+  }
+}
+
+function resetZoom() {
+  canvas.setViewportTransform([1, 0, 0, 1, 0, 0]);
+  canvas.renderAll();
+  updateZoomIndicator();
+}
+
+// Scroll wheel zoom (desktop)
+canvas.on('mouse:wheel', function (opt) {
+  const delta = opt.e.deltaY;
+  let zoom = canvas.getZoom() * (0.999 ** delta);
+  zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, zoom));
+  canvas.zoomToPoint(new fabric.Point(opt.e.offsetX, opt.e.offsetY), zoom);
+  opt.e.preventDefault();
+  opt.e.stopPropagation();
+  updateZoomIndicator();
+});
+
+// Pinch-to-zoom + two-finger pan (mobile)
+let lastPinchDist   = null;
+let lastPinchCenter = null;
+
+function getPinchDist(e) {
+  const dx = e.touches[0].clientX - e.touches[1].clientX;
+  const dy = e.touches[0].clientY - e.touches[1].clientY;
+  return Math.hypot(dx, dy);
+}
+
+function getPinchCenter(e) {
+  const rect = canvas.upperCanvasEl.getBoundingClientRect();
+  return {
+    x: ((e.touches[0].clientX + e.touches[1].clientX) / 2) - rect.left,
+    y: ((e.touches[0].clientY + e.touches[1].clientY) / 2) - rect.top,
+  };
+}
+
+canvas.upperCanvasEl.addEventListener('touchstart', function (e) {
+  if (e.touches.length === 2) {
+    lastPinchDist   = getPinchDist(e);
+    lastPinchCenter = getPinchCenter(e);
+    canvas.discardActiveObject();
+  }
+}, { passive: true });
+
+canvas.upperCanvasEl.addEventListener('touchmove', function (e) {
+  if (e.touches.length !== 2 || lastPinchDist === null) return;
+  e.preventDefault();
+  const newDist   = getPinchDist(e);
+  const newCenter = getPinchCenter(e);
+  const zoom = Math.min(MAX_ZOOM, Math.max(MIN_ZOOM, canvas.getZoom() * (newDist / lastPinchDist)));
+  canvas.zoomToPoint(new fabric.Point(newCenter.x, newCenter.y), zoom);
+  canvas.relativePan(new fabric.Point(newCenter.x - lastPinchCenter.x, newCenter.y - lastPinchCenter.y));
+  lastPinchDist   = newDist;
+  lastPinchCenter = newCenter;
+  updateZoomIndicator();
+}, { passive: false });
+
+canvas.upperCanvasEl.addEventListener('touchend', function (e) {
+  if (e.touches.length < 2) { lastPinchDist = null; lastPinchCenter = null; }
+});
+
 // ─── DOWNLOAD ─────────────────────────────────────────────────────────────────
 function downloadDesign() {
   canvas.discardActiveObject();
@@ -206,6 +283,10 @@ function downloadDesign() {
 
   const dlBtns = [document.getElementById('downloadBtn'), document.getElementById('downloadBtnD')];
   dlBtns.forEach(function (b) { if (b) { b.disabled = true; b.style.opacity = '0.6'; } });
+
+  // Reset viewport so export is always the full canvas at 100%
+  const vpt = canvas.viewportTransform.slice();
+  canvas.setViewportTransform([1, 0, 0, 1, 0, 0]);
 
   try {
     const dataURL = canvas.toDataURL({ format: 'png', multiplier: 2 });
@@ -218,6 +299,8 @@ function downloadDesign() {
   } catch (err) {
     showToast('No se pudo exportar. Verificá las imágenes usadas.');
   } finally {
+    canvas.setViewportTransform(vpt);
+    canvas.renderAll();
     dlBtns.forEach(function (b) { if (b) { b.disabled = false; b.style.opacity = ''; } });
   }
 }
@@ -441,5 +524,7 @@ wireDesktop('textBtnD',     openTextModal);
 wireDesktop('undoBtnD',     doUndo);
 wireDesktop('redoBtnD',     doRedo);
 wireDesktop('deleteBtnD',   deleteSelected);
-wireDesktop('downloadBtnD', downloadDesign);
-wireDesktop('whatsappBtnD', sendWhatsApp);
+wireDesktop('downloadBtnD',  downloadDesign);
+wireDesktop('whatsappBtnD',  sendWhatsApp);
+wireDesktop('resetZoomBtnD', resetZoom);
+document.getElementById('zoomIndicator').addEventListener('click', resetZoom);

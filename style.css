@@ -98,6 +98,7 @@ h1, h2, h3 { font-family: 'Plus Jakarta Sans', sans-serif; }
 
 /* ─── CANVAS CARD ────────────────────────────────────────────────────────────── */
 .canvas-card {
+  position: relative;
   background: var(--surface-container-lowest);
   border-radius: 2rem;
   box-shadow: 0 32px 64px -12px rgba(107, 88, 168, 0.10),
@@ -107,6 +108,28 @@ h1, h2, h3 { font-family: 'Plus Jakarta Sans', sans-serif; }
   align-items: center;
   justify-content: center;
 }
+
+/* ─── ZOOM INDICATOR ─────────────────────────────────────────────────────────── */
+.zoom-indicator {
+  display: none;
+  position: absolute;
+  bottom: 20px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(25, 28, 30, 0.72);
+  color: #fff;
+  font-family: 'Inter', sans-serif;
+  font-size: 0.78rem;
+  font-weight: 700;
+  padding: 6px 14px;
+  border-radius: 9999px;
+  cursor: pointer;
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  z-index: 10;
+  user-select: none;
+}
+.zoom-indicator.is-visible { display: block; }
 
 /* ─── INFO CHIP ──────────────────────────────────────────────────────────────── */
 .info-chip {
@@ -464,7 +487,8 @@ h1, h2, h3 { font-family: 'Plus Jakarta Sans', sans-serif; }
 .desktop-btn--crop     { background: var(--surface-container-lowest); color: var(--primary); box-shadow: 0 2px 8px rgba(25,28,30,0.08); opacity: 0.4; pointer-events: none; }
 .desktop-btn--crop.is-visible { opacity: 1; pointer-events: auto; }
 .desktop-btn--download { background: linear-gradient(135deg, var(--primary) 0%, var(--primary-container) 100%); color: var(--on-primary); box-shadow: 0 8px 24px rgba(107,88,168,0.3); }
-.desktop-btn--whatsapp { background: #25D366; color: #fff; box-shadow: 0 4px 16px rgba(37,211,102,0.3); }
+.desktop-btn--whatsapp  { background: #25D366; color: #fff; box-shadow: 0 4px 16px rgba(37,211,102,0.3); }
+.desktop-btn--resetzoom { background: var(--surface-container-lowest); color: var(--primary); box-shadow: 0 2px 8px rgba(25,28,30,0.08); }
 
 .desktop-label {
   font-family: 'Inter', sans-serif;

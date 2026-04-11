@@ -33,6 +33,7 @@
   <main class="main">
     <div class="canvas-card">
       <canvas id="canvas"></canvas>
+      <div class="zoom-indicator" id="zoomIndicator">100%</div>
     </div>
 
     <div class="info-chip">
@@ -72,6 +73,9 @@
       </button>
       <button class="desktop-btn desktop-btn--whatsapp" id="whatsappBtnD">
         <span class="material-symbols-outlined">chat</span> Enviar por WhatsApp
+      </button>
+      <button class="desktop-btn desktop-btn--resetzoom" id="resetZoomBtnD" style="display:none">
+        <span class="material-symbols-outlined">zoom_out_map</span> Restablecer zoom
       </button>
     </div>
   </main>
