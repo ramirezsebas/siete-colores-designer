@@ -71,14 +71,25 @@ pm2 startup
 
 ---
 
+## Funcionalidades
+
+- **Subir imágenes** — JPG/PNG, hasta 10 MB, se centran automáticamente en el canvas
+- **Recortar imágenes** — recorte interactivo con manijas arrastrables (táctil y mouse)
+- **Agregar texto** — texto editable y reposicionable sobre el mockup
+- **Arrastrar y redimensionar** todos los elementos; no pueden salirse del canvas
+- **Deshacer** — historial de objetos agregados, con aviso si no hay nada para deshacer
+- **Descargar diseño** — exporta el canvas como `diseno-bata.png` a 2× de resolución
+- **Enviar por WhatsApp** — descarga el diseño y abre una conversación directa con Siete Colores
+- **Acceso por PIN** — la app está protegida; los clientes necesitan el código que les envía Arasceli
+
 ## Estructura del proyecto
 
 ```
-├── server.js       # Servidor Express con autenticación por PIN
-├── index.html      # Diseñador (requiere login)
-├── app.js          # Lógica del canvas (Fabric.js)
-├── style.css       # Estilos
-├── login.html      # Pantalla de acceso
-├── Robe.png        # Mockup de la bata
+├── server.js       # Servidor Express: autenticación por PIN, protege todas las rutas
+├── login.html      # Pantalla de acceso con formulario de PIN
+├── index.html      # Diseñador (requiere sesión válida)
+├── app.js          # Canvas con Fabric.js: upload, crop, texto, undo, download, WhatsApp
+├── style.css       # Estilos: mobile-first, layout de dos columnas en desktop
+├── Robe.png        # Mockup de la bata usado como fondo del canvas
 └── .env.example    # Variables de entorno de ejemplo
 ```
