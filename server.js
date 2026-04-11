@@ -42,6 +42,7 @@ app.get('/', (req, res) => {
 // PIN submit
 app.post('/login', loginLimiter, (req, res) => {
   if (req.body.pin === PIN) {
+    console.log(`[login] acceso correcto desde ${req.ip}`);
     res.cookie('session', 'ok', {
       signed: true,
       httpOnly: true,
@@ -50,6 +51,7 @@ app.post('/login', loginLimiter, (req, res) => {
     });
     return res.redirect('/designer');
   }
+  console.warn(`[login] PIN incorrecto desde ${req.ip}`);
   res.redirect('/?error=1');
 });
 
