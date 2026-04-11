@@ -18,7 +18,7 @@ if (COOKIE_SECRET.length < 32) {
   process.exit(1);
 }
 
-app.use(cookieParser(COOKIE_SECRET)); // firma todas las cookies con el secreto
+app.use(cookieParser(COOKIE_SECRET + PIN)); // cambiar el PIN invalida todas las sesiones activas
 app.use(express.urlencoded({ extended: false }));
 
 const loginLimiter = rateLimit({
@@ -47,7 +47,7 @@ app.post('/login', loginLimiter, (req, res) => {
       signed: true,
       httpOnly: true,
       sameSite: 'strict',
-      maxAge: 7 * 24 * 60 * 60 * 1000, // 7 días
+      maxAge: 24 * 60 * 60 * 1000, // 1 día
     });
     return res.redirect('/designer');
   }
