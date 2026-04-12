@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Siete Colores — Administración</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      font-family: 'Inter', sans-serif;
+      background: #f7f5fc;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .card {
+      background: #fff;
+      border-radius: 1.5rem;
+      padding: 40px 32px 32px;
+      width: 100%;
+      max-width: 360px;
+      box-shadow: 0 24px 48px rgba(107, 88, 168, 0.12);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 24px;
+    }
+
+    .logo {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 1.6rem;
+      font-weight: 800;
+      color: #6b58a8;
+      letter-spacing: -0.02em;
+    }
+
+    .subtitle {
+      font-size: 0.9rem;
+      color: #4a4268;
+      text-align: center;
+      line-height: 1.5;
+    }
+
+    form {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    label {
+      font-size: 0.78rem;
+      font-weight: 600;
+      color: #6b58a8;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    input[type="password"],
+    input[type="text"] {
+      width: 100%;
+      padding: 14px 16px;
+      font-family: 'Inter', sans-serif;
+      font-size: 1rem;
+      font-weight: 500;
+      background: #ede9f8;
+      border: none;
+      border-radius: 0.75rem;
+      color: #1a1728;
+      outline: none;
+      transition: box-shadow 0.15s;
+    }
+
+    input:focus {
+      box-shadow: 0 0 0 2px rgba(107, 88, 168, 0.4);
+    }
+
+    button {
+      width: 100%;
+      padding: 14px;
+      background: linear-gradient(135deg, #6b58a8 0%, #8a78c5 100%);
+      color: #fff;
+      border: none;
+      border-radius: 0.75rem;
+      font-family: 'Inter', sans-serif;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: opacity 0.15s;
+      margin-top: 4px;
+    }
+
+    button:active { opacity: 0.85; }
+
+    .message {
+      font-size: 0.85rem;
+      text-align: center;
+      font-weight: 500;
+      padding: 10px 14px;
+      border-radius: 0.6rem;
+      width: 100%;
+    }
+
+    .message.error {
+      color: #c44b3a;
+      background: #fdf0ee;
+    }
+
+    .message.success {
+      color: #2d7a4f;
+      background: #edf7f2;
+    }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">Siete Colores</div>
+    <p class="subtitle">Administración</p>
+    <form method="POST" action="/admin">
+      <div class="field">
+        <label for="password">Contraseña</label>
+        <input type="password" id="password" name="password" autocomplete="current-password" autofocus />
+      </div>
+      <div class="field">
+        <label for="newPin">Nuevo código de acceso</label>
+        <input type="text" id="newPin" name="newPin" autocomplete="off" autocorrect="off" autocapitalize="off" minlength="4" maxlength="64" />
+      </div>
+      <button type="submit">Guardar nuevo código</button>
+    </form>
+  </div>
+
+  <script>
+    const params = new URLSearchParams(location.search);
+    const card = document.querySelector('.card');
+    const form = document.querySelector('form');
+
+    if (params.get('success')) {
+      const msg = document.createElement('p');
+      msg.className = 'message success';
+      msg.textContent = 'Código actualizado correctamente.';
+      card.insertBefore(msg, form);
+    } else if (params.get('error') === '1') {
+      const msg = document.createElement('p');
+      msg.className = 'message error';
+      msg.textContent = 'Contraseña incorrecta.';
+      card.insertBefore(msg, form);
+    } else if (params.get('error') === 'tooshort') {
+      const msg = document.createElement('p');
+      msg.className = 'message error';
+      msg.textContent = 'El código debe tener al menos 4 caracteres.';
+      card.insertBefore(msg, form);
+    } else if (params.get('error') === 'toolong') {
+      const msg = document.createElement('p');
+      msg.className = 'message error';
+      msg.textContent = 'El código es demasiado largo.';
+      card.insertBefore(msg, form);
+    }
+  </script>
+</body>
+</html>
