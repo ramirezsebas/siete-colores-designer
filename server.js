@@ -6,6 +6,7 @@ const path         = require('path');
 const postgres     = require('postgres');
 
 const app           = express();
+app.set('trust proxy', 1);
 const COOKIE_SECRET = process.env.COOKIE_SECRET;
 const ADMIN_PASSWORD = process.env.ADMIN_PASSWORD;
 const PORT          = process.env.PORT || 3000;
@@ -19,7 +20,9 @@ if (COOKIE_SECRET.length < 32) {
   process.exit(1);
 }
 
-const sql = postgres(process.env.DATABASE_URL, { ssl: 'require' });
+const sql = postgres(process.env.DATABASE_URL, {
+  ssl: process.env.NODE_ENV === 'production' ? 'require' : false,
+});
 
 let currentPin = null;
 
@@ -104,10 +107,15 @@ app.post('/admin', adminLimiter, async (req, res) => {
   const newPin = (req.body.newPin || '').trim();
   if (!newPin || newPin.length < 4) return res.redirect('/admin?error=tooshort');
   if (newPin.length > 64) return res.redirect('/admin?error=toolong');
-  currentPin = newPin;
-  await savePin(newPin);
-  console.log(`[admin] PIN actualizado desde ${req.ip}`);
-  res.redirect('/admin?success=1');
+  try {
+    await savePin(newPin);
+    currentPin = newPin;
+    console.log(`[admin] PIN actualizado desde ${req.ip}`);
+    res.redirect('/admin?success=1');
+  } catch (err) {
+    console.error('[admin] Error guardando PIN:', err.message);
+    res.redirect('/admin?error=db');
+  }
 });
 
 // Bloquear acceso directo a admin.html via static

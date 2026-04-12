@@ -167,6 +167,11 @@
       msg.className = 'message error';
       msg.textContent = 'El código es demasiado largo.';
       card.insertBefore(msg, form);
+    } else if (params.get('error') === 'db') {
+      const msg = document.createElement('p');
+      msg.className = 'message error';
+      msg.textContent = 'Error al guardar. Intentá de nuevo.';
+      card.insertBefore(msg, form);
     }
   </script>
 </body>
